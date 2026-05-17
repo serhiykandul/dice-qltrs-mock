@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local test — fake Qualtrics</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 20px; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    button { margin-top: 20px; padding: 12px 20px; font-size: 16px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; font-size: 13px; }
+    .panel { border: 1px solid #ccc; border-radius: 8px; padding: 16px; margin-top: 24px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Fake Qualtrics (local)</h1>
+  <p>6 rounds · scale1_r1–r6 · 2 test conditions</p>
+
+  <label>condition</label>
+  <select id="condition">
+    <option value="condition_1">condition_1</option>
+    <option value="condition_2">condition_2</option>
+  </select>
+
+  <label>participant_id</label>
+  <input id="participant_id" value="TEST_001" />
+
+  <button type="button" id="start">Launch game</button>
+
+  <div class="panel" id="returnPanel" style="display:none">
+    <h2>Returned from game (data Qualtrics would store)</h2>
+    <table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody id="rows"></tbody></table>
+    <pre id="raw"></pre>
+    <button type="button" id="csvBtn" style="display:none;margin-top:12px;">Download CSV</button>
+  </div>
+
+  <script>
+    var fields = [
+      "game_finished", "participant_id", "condition",
+      "scale1_r1", "scale1_r2", "scale1_r3", "scale1_r4", "scale1_r5", "scale1_r6"
+    ];
+    var params = new URLSearchParams(location.search);
+    if (params.get("game_finished") === "yes") {
+      document.getElementById("returnPanel").style.display = "block";
+      var row = {};
+      fields.forEach(function (f) {
+        row[f] = params.get(f) || "";
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + f + "</td><td>" + row[f] + "</td>";
+        document.getElementById("rows").appendChild(tr);
+      });
+      document.getElementById("raw").textContent = JSON.stringify(Object.fromEntries(params), null, 2);
+      document.getElementById("csvBtn").style.display = "inline-block";
+      document.getElementById("csvBtn").onclick = function () {
+        var csv = fields.join(",") + "\n" + fields.map(function (f) {
+          return '"' + (row[f] || "").replace(/"/g, '""') + '"';
+        }).join(",") + "\n";
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+        a.download = "test_return.csv";
+        a.click();
+      };
+    }
+    document.getElementById("start").onclick = function () {
+      location.href = "index.html?participant_id=" + encodeURIComponent(document.getElementById("participant_id").value) +
+        "&condition=" + encodeURIComponent(document.getElementById("condition").value) +
+        "&return_address=" + encodeURIComponent(location.href.split("?")[0]);
+    };
+  </script>
+</body>
+</html>

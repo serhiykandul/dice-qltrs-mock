@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dice mock — 6 rounds (Qualtrics)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      background: #f7f7f5;
+      color: #1a1a1a;
+      line-height: 1.45;
+    }
+    .banner {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      color: #664d03;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 8px; }
+    .meta { font-size: 14px; color: #555; margin-bottom: 24px; }
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .round-tag {
+      display: inline-block;
+      background: #1b4332;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .die { font-size: 48px; text-align: center; margin: 12px 0; }
+    label.scale { display: block; font-weight: 600; margin: 16px 0 8px; }
+    .likert { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+    .likert label {
+      flex: 1 1 40px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: normal;
+      cursor: pointer;
+      padding: 8px 4px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .likert input { display: none; }
+    .likert label:has(input:checked) {
+      border-color: #1b4332;
+      background: #e8f5e9;
+      font-weight: 600;
+    }
+    .likert-end { font-size: 12px; color: #666; display: flex; justify-content: space-between; margin-top: 6px; }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    button.primary { background: #1b4332; color: #fff; }
+    button.finish { background: #2d6a4f; color: #fff; }
+    .error { color: #b00020; font-size: 14px; margin-top: 12px; display: none; }
+    .done-msg { text-align: center; padding: 24px 0; }
+    .done-msg p { color: #2d6a4f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="banner">MOCK — 6 rounds · scale1_r1–r6 · conditions: condition_1 | condition_2</div>
+  <h1>Prediction task (mock)</h1>
+  <p class="meta" id="meta"></p>
+  <div id="app"></div>
+
+  <script>
+    var ROUNDS = 6;
+
+    function getParam(name) {
+      return new URLSearchParams(window.location.search).get(name);
+    }
+
+    var participantId = getParam("participant_id") || getParam("pid") || "unknown";
+    var condition = getParam("condition") || "unspecified";
+    var returnAddress = getParam("return_address") || getParam("surveyUrl") || "";
+
+    var state = { round: 0, ratings: [], finished: false };
+
+    function randomDie() {
+      return 1 + Math.floor(Math.random() * 6);
+    }
+
+    function renderMeta() {
+      document.getElementById("meta").textContent =
+        "Participant: " + participantId + " · Condition: " + condition;
+    }
+
+    function render() {
+      var app = document.getElementById("app");
+      app.innerHTML = "";
+
+      if (state.finished) {
+        var done = document.createElement("div");
+        done.className = "done-msg";
+        done.innerHTML = "<p>Thank you. Returning to the survey…</p>";
+        app.appendChild(done);
+        return;
+      }
+
+      if (state.round >= ROUNDS) {
+        renderFinish(app);
+        return;
+      }
+
+      var card = document.createElement("div");
+      card.className = "card";
+      var n = state.round + 1;
+      card.innerHTML =
+        '<span class="round-tag">Round ' + n + " of " + ROUNDS + '</span>' +
+        '<p>Mock die outcome: <strong>' + randomDie() + "</strong> (condition " + condition + ")</p>" +
+        '<div class="die">🎲</div>';
+
+      var label = document.createElement("label");
+      label.className = "scale";
+      label.textContent = "scale1 — mock statement (1 = strongly disagree … 7 = strongly agree)";
+      card.appendChild(label);
+
+      var likert = document.createElement("div");
+      likert.className = "likert";
+      var groupName = "scale1_r" + n;
+      for (var v = 1; v <= 7; v++) {
+        var lab = document.createElement("label");
+        var inp = document.createElement("input");
+        inp.type = "radio";
+        inp.name = groupName;
+        inp.value = String(v);
+        lab.appendChild(inp);
+        lab.appendChild(document.createTextNode(String(v)));
+        likert.appendChild(lab);
+      }
+      card.appendChild(likert);
+
+      var ends = document.createElement("div");
+      ends.className = "likert-end";
+      ends.innerHTML = "<span>strongly disagree</span><span>strongly agree</span>";
+      card.appendChild(ends);
+
+      var err = document.createElement("div");
+      err.className = "error";
+      err.id = "err";
+      err.textContent = "Please select a value on scale1.";
+      card.appendChild(err);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "primary";
+      btn.textContent = n < ROUNDS ? "Next round" : "Continue";
+      btn.onclick = function () {
+        var picked = card.querySelector('input[name="' + groupName + '"]:checked');
+        if (!picked) {
+          err.style.display = "block";
+          return;
+        }
+        state.ratings.push(Number(picked.value));
+        state.round++;
+        render();
+      };
+      card.appendChild(btn);
+      app.appendChild(card);
+    }
+
+    function renderFinish(app) {
+      var card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = "<h2 style='margin:0 0 12px'>All 6 rounds complete</h2><p>Send scale1_r1 … scale1_r6 to Qualtrics:</p>";
+      var list = document.createElement("ul");
+      list.style.cssText = "font-size:14px;padding-left:20px;";
+      for (var i = 0; i < state.ratings.length; i++) {
+        var li = document.createElement("li");
+        li.textContent = "scale1_r" + (i + 1) + " = " + state.ratings[i];
+        list.appendChild(li);
+      }
+      card.appendChild(list);
+      if (!returnAddress) {
+        var warn = document.createElement("p");
+        warn.style.cssText = "color:#b00020;font-size:13px;";
+        warn.textContent = "Missing return_address in launch URL.";
+        card.appendChild(warn);
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "finish";
+      btn.textContent = "Finish game & return to Qualtrics";
+      btn.disabled = !returnAddress;
+      btn.onclick = finishGame;
+      card.appendChild(btn);
+      app.appendChild(card);
+    }
+
+    function finishGame() {
+      if (!returnAddress) return;
+      var base = decodeURIComponent(returnAddress);
+      var p = new URLSearchParams();
+      p.set("game_finished", "yes");
+      p.set("participant_id", participantId);
+      p.set("condition", condition);
+      for (var i = 0; i < ROUNDS; i++) {
+        p.set("scale1_r" + (i + 1), String(state.ratings[i]));
+      }
+      var url = base + (base.indexOf("?") > -1 ? "&" : "?") + p.toString();
+      state.finished = true;
+      render();
+      setTimeout(function () { window.location.href = url; }, 800);
+    }
+
+    renderMeta();
+    render();
+  </script>
+</body>
+</html>
