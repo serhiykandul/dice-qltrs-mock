@@ -187,12 +187,13 @@
     function renderFinish(app) {
       var card = document.createElement("div");
       card.className = "card";
-      card.innerHTML = "<h2 style='margin:0 0 12px'>All 6 rounds complete</h2><p>Send scale1_r1 … scale1_r6 to Qualtrics:</p>";
+      card.innerHTML = "<h2 style='margin:0 0 12px'>All 6 rounds complete</h2><p>Returning to Qualtrics with game_complete, assertability_1–6, dieProbability_1–6, …</p>";
       var list = document.createElement("ul");
       list.style.cssText = "font-size:14px;padding-left:20px;";
       for (var i = 0; i < state.ratings.length; i++) {
         var li = document.createElement("li");
-        li.textContent = "scale1_r" + (i + 1) + " = " + state.ratings[i];
+        li.textContent =
+          "assertability_" + (i + 1) + " / dieProbability_" + (i + 1) + " = " + state.ratings[i];
         list.appendChild(li);
       }
       card.appendChild(list);
@@ -216,16 +217,24 @@
       if (!returnAddress) return;
       var base = decodeURIComponent(returnAddress);
       var p = new URLSearchParams();
-      p.set("game_finished", "yes");
-      p.set("participant_id", participantId);
+      p.set("game_complete", "1");
+      p.set("code", String(participantId).slice(-6).toUpperCase());
       p.set("condition", condition);
       for (var i = 0; i < ROUNDS; i++) {
-        p.set("scale1_r" + (i + 1), String(state.ratings[i]));
+        var n = i + 1;
+        var val = String(state.ratings[i]);
+        p.set("assertability_" + n, val);
+        p.set("dieProbability_" + n, val);
+        p.set("justification_" + n, val);
+        p.set("die_" + n, "round_" + n);
       }
+      p.set("competence_rating", String(state.ratings[ROUNDS - 1]));
       var url = base + (base.indexOf("?") > -1 ? "&" : "?") + p.toString();
       state.finished = true;
       render();
-      setTimeout(function () { window.location.href = url; }, 800);
+      setTimeout(function () {
+        (window.top || window).location.href = url;
+      }, 800);
     }
 
     renderMeta();
